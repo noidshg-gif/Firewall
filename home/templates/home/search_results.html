@@ -1,0 +1,131 @@
+{% if error %}
+<div class="no-products">
+    <h3>{{ error }}</h3>
+</div>
+{% else %}
+{% if search_query %}
+<div style="margin-bottom: 30px;">
+    <h2 style="color: var(--text-primary); font-size: 28px; margin-bottom: 10px;">
+        Rezultatet për "{{ search_query }}"
+    </h2>
+    <p style="color: var(--text-secondary);">
+        Gjetën <strong>{{ total_count }}</strong> produkte në <strong>{{ stores_data|length }}</strong> dyqane
+    </p>
+</div>
+
+<!-- Filtra dhe Sorting -->
+<div class="modal-filters" style="margin-bottom: 30px;">
+    <select id="sortFilter" onchange="sortResults(this.value)" style="padding: 12px 18px; border: 2px solid var(--border-color); border-radius: 12px; font-size: 15px; background: var(--bg-secondary); color: var(--text-primary); min-width: 200px;">
+        <option value="price_low" {% if selected_sort == "price_low" %}selected{% endif %}>Çmimi: Më i Lirë Fillim</option>
+        <option value="price_high" {% if selected_sort == "price_high" %}selected{% endif %}>Çmimi: Më i Shtrenjtë Fillim</option>
+        <option value="name" {% if selected_sort == "name" %}selected{% endif %}>Emri (A-Z)</option>
+        <option value="store" {% if selected_sort == "store" %}selected{% endif %}>Dyqani</option>
+    </select>
+</div>
+
+<!-- Të Gjitha Produktet (Lista e Kombinuar) - SHFAQET E PARA -->
+{% if products %}
+<div style="margin-bottom: 50px;">
+    <h3 style="color: var(--text-primary); font-size: 24px; margin-bottom: 20px; font-weight: 700;">
+        Krahasim i Çmimeve në Të Gjitha Dyqanet ({{ products|length }} produkte)
+    </h3>
+    
+    <div class="comparison-table">
+        <div class="table-header">Krahasim i Çmimeve në Të Gjitha Dyqanet</div>
+        <div class="table-row" style="background: var(--filter-bg); font-weight: 600;">
+            <div class="table-cell">Produkti</div>
+            <div class="table-cell">Dyqani</div>
+            <div class="table-cell">Çmimi</div>
+            <div class="table-cell">Veprime</div>
+        </div>
+        {% for item in products %}
+        <div class="table-row {% if forloop.first and item.price_euro %}best-price{% endif %}">
+            <div class="table-cell" style="font-weight: 600;">{{ item.product.name|truncatewords:10 }}</div>
+            <div class="table-cell">
+                <span class="source-badge">{{ item.product.store.name }}</span>
+            </div>
+            <div class="table-cell price">
+                {% if item.price_euro %}
+                {{ item.price_euro|floatformat:2 }} €
+                {% else %}
+                <span style="color: var(--text-secondary);">N/A</span>
+                {% endif %}
+            </div>
+            <div class="table-cell">
+                <a href="{{ item.product.product_url }}" target="_blank" class="btn-small" style="padding: 8px 16px; text-decoration: none; display: inline-block; margin-right: 8px;">Shiko</a>
+                <button class="btn-small btn-primary" style="padding: 8px 16px;">Alert</button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Produktet e Grupuara Sipas Dyqanit -->
+{% if stores_data %}
+{% for store_group in stores_data %}
+<div style="margin-bottom: 40px;">
+    <div style="background: var(--gradient-1); color: white; padding: 15px 20px; border-radius: 12px 12px 0 0; margin-bottom: 0;">
+        <h3 style="margin: 0; font-size: 20px; font-weight: 700;">
+            {{ store_group.store.name }} ({{ store_group.count }} produkte)
+        </h3>
+    </div>
+    
+    <div class="modal-products-grid" style="border: 1px solid var(--border-color); border-radius: 0 0 12px 12px; padding: 20px; background: var(--card-bg);">
+        {% for item in store_group.products %}
+        <div class="modal-product-card">
+            {% if item.product.image_url %}
+            <div class="modal-product-image" style="background-image: url('{{ item.product.image_url }}'); background-size: cover; background-position: center;">
+            </div>
+            {% else %}
+            <div class="modal-product-image">📱</div>
+            {% endif %}
+            <div class="modal-product-info">
+                <div class="modal-product-title">{{ item.product.name }}</div>
+                {% if item.price_euro %}
+                <div class="modal-product-price">{{ item.price_euro|floatformat:2 }} €</div>
+                {% else %}
+                <div class="modal-product-price" style="color: var(--text-secondary);">Kontrollo në faqe</div>
+                {% endif %}
+                {% if item.product.category %}
+                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+                    {{ item.product.category }}
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-product-actions">
+                <a href="{{ item.product.product_url }}" target="_blank" class="modal-btn">
+                    Shiko në {{ store_group.store.name }}
+                </a>
+                <button class="modal-btn modal-btn-primary">Ndiq Çmimin</button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+
+{% if not products and not stores_data %}
+<div class="no-products">
+    <h3>Nuk u gjetën produkte</h3>
+    <p>Nuk u gjet asnjë produkt për "{{ search_query }}" në asnjë dyqan.</p>
+    <p style="margin-top: 20px;">
+        <strong>Këshilla:</strong><br>
+        - Provoni një kërkim më të gjeneral<br>
+        - Kontrolloni nëse produktet janë fetchuar në databazë
+    </p>
+</div>
+{% endif %}
+{% endif %}
+{% endif %}
+
+<script>
+function sortResults(sortBy) {
+    const currentUrl = new URL(window.location.href);
+    currentUrl.searchParams.set('sort', sortBy);
+    window.location.href = currentUrl.toString();
+}
+</script>
+

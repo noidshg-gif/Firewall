@@ -1,0 +1,100 @@
+{% if error %}
+<div class="no-products">
+    <h3>⚠️ {{ error }}</h3>
+    <p>Ju lutemi ekzekutoni script-in për të fetchuar produktet:</p>
+    <code style="background: var(--filter-bg); padding: 10px; border-radius: 8px; display: inline-block; margin-top: 10px;">
+        python manage.py fetch_gjirafa_products --search-term "iPhone"
+    </code>
+</div>
+{% else %}
+<div class="modal-filters">
+    <input 
+        type="text" 
+        id="searchFilter" 
+        placeholder="🔍 Kërko produktet (telefon, laptop, etc.)..." 
+        value="{{ search_query }}"
+    >
+    <select id="categoryFilter">
+        <option value="">📱 Të Gjitha Kategoritë</option>
+        <option value="Telefon" {% if selected_category == "Telefon" %}selected{% endif %}>📱 Telefona</option>
+        <option value="iPhone" {% if selected_category == "iPhone" %}selected{% endif %}>📱 iPhone</option>
+        <option value="Laptop" {% if selected_category == "Laptop" %}selected{% endif %}>💻 Laptop</option>
+        <option value="Tablet" {% if selected_category == "Tablet" %}selected{% endif %}>📱 Tablet</option>
+        <option value="Smartwatch" {% if selected_category == "Smartwatch" %}selected{% endif %}>⌚ Smartwatch</option>
+        <option value="Kufje" {% if selected_category == "Kufje" %}selected{% endif %}>🎧 Kufje</option>
+        {% for cat in categories %}
+        {% if cat and cat not in "Telefon,iPhone,Laptop,Tablet,Smartwatch,Kufje" %}
+        <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>
+            {{ cat }}
+        </option>
+        {% endif %}
+        {% endfor %}
+    </select>
+    <select id="sortFilter" onchange="sortProducts(this.value)">
+        <option value="name" {% if selected_sort == "name" %}selected{% endif %}>Emri (A-Z)</option>
+        <option value="price_low" {% if selected_sort == "price_low" %}selected{% endif %}>Çmimi (Më i Lirë)</option>
+        <option value="price_high" {% if selected_sort == "price_high" %}selected{% endif %}>Çmimi (Më i Shtrenjtë)</option>
+    </select>
+</div>
+
+{% if products %}
+<div class="modal-products-grid">
+    {% for item in products %}
+    <div class="modal-product-card">
+        {% if item.product.image_url %}
+        <div class="modal-product-image" style="background-image: url('{{ item.product.image_url }}'); background-size: cover; background-position: center;">
+        </div>
+        {% else %}
+        <div class="modal-product-image">📱</div>
+        {% endif %}
+        <div class="modal-product-info">
+            <div class="modal-product-title">{{ item.product.name }}</div>
+            {% if item.price_euro %}
+            <div class="modal-product-price">{{ item.price_euro|floatformat:2 }} €</div>
+            {% else %}
+            <div class="modal-product-price" style="color: var(--text-secondary);">Kontrollo në faqe</div>
+            {% endif %}
+            {% if item.product.category %}
+            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+                {{ item.product.category }}
+            </div>
+            {% endif %}
+        </div>
+        <div class="modal-product-actions">
+            <a href="{{ item.product.product_url }}" target="_blank" class="modal-btn">
+                Shiko në Gjirafa
+            </a>
+            <button class="modal-btn modal-btn-primary">Ndiq Çmimin</button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="no-products">
+    <h3>📭 Nuk u gjetën produkte</h3>
+    <p>Nuk ka produkte në databazë për momentin.</p>
+    <p style="margin-top: 20px;">
+        <strong>Ju lutemi ekzekutoni:</strong><br>
+        <code style="background: var(--filter-bg); padding: 10px; border-radius: 8px; display: inline-block; margin-top: 10px;">
+            python manage.py fetch_gjirafa_products --search-term "iPhone"
+        </code>
+    </p>
+</div>
+{% endif %}
+{% endif %}
+
+<script>
+function sortProducts(sortBy) {
+    const params = new URLSearchParams(window.location.search);
+    params.set('sort', sortBy);
+    const categoryFilter = document.getElementById('categoryFilter');
+    const searchFilter = document.getElementById('searchFilter');
+    if (categoryFilter && categoryFilter.value) {
+        params.set('category', categoryFilter.value);
+    }
+    if (searchFilter && searchFilter.value) {
+        params.set('search', searchFilter.value);
+    }
+    window.location.search = params.toString();
+}
+</script>
